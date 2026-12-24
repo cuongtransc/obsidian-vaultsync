@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/blob"
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/store"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/blob"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/store"
 )
 
 func quiet() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }

@@ -1,4 +1,4 @@
-module github.com/cuongnbms/obsidian-vaultsync/server
+module github.com/cuongtransc/obsidian-vaultsync/server
 
 go 1.25.0
 

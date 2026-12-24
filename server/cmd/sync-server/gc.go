@@ -7,8 +7,8 @@ import (
 	"flag"
 	"fmt"
 
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/store"
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/vault"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/store"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/vault"
 )
 
 // collect prunes history and removes content nothing points at.
