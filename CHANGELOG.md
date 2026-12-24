@@ -21,6 +21,11 @@ server readable still opens the way it did: set a passphrase on a device that ho
 file and the plugin uploads it sealed and erases the readable copies. A device left
 without a passphrase on such a vault stops syncing until it has one.
 
+The status bar shows the first sentence of a status, cut at a word when it is long; the
+whole message is its tooltip and stays in full in the settings. A message such as
+"Passphrase typed but not set yet. Press Set passphrase when it is complete." used to push
+every other plugin off the bar.
+
 A dependency scan now runs weekly on GitHub.
 
 ## 1.1.4

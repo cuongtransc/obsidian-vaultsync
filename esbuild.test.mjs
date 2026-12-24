@@ -9,6 +9,7 @@ await esbuild.build({
 		"src/index-store.ts",
 		"src/encryption-controller.ts",
 		"src/backoff.ts",
+		"src/status.ts",
 	],
 	bundle: true,
 	format: "esm",
