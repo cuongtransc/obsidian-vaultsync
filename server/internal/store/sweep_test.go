@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/store"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/store"
 )
 
 func liveOf(m map[string]bool) func() (map[string]bool, error) {

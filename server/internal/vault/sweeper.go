@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/store"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/store"
 )
 
 // Sweeper is the only thing on this server that deletes without being asked.

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/auth"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/auth"
 )
 
 // The join page: the one address a new device needs.

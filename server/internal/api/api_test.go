@@ -15,10 +15,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/api"
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/auth"
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/store"
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/vault"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/api"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/auth"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/store"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/vault"
 )
 
 // Every scenario below checks exactly one invariant:

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/auth"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/auth"
 )
 
 // link makes a join link, for a screen that was lost or a device added from the

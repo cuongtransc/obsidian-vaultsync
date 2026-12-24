@@ -25,9 +25,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/api"
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/auth"
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/vault"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/api"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/auth"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/vault"
 )
 
 func main() {

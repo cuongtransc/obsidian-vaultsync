@@ -13,9 +13,9 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/auth"
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/blob"
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/store"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/auth"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/blob"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/store"
 )
 
 type entry struct {

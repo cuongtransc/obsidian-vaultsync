@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/api"
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/auth"
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/blob"
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/store"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/api"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/auth"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/blob"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/store"
 )
 
 // The device a migration belongs to is the token that started it. X-Device is

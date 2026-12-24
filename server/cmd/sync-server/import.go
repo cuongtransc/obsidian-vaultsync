@@ -13,8 +13,8 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/store"
-	"github.com/cuongnbms/obsidian-vaultsync/server/internal/vault"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/store"
+	"github.com/cuongtransc/obsidian-vaultsync/server/internal/vault"
 )
 
 // importVault uploads an existing vault from disk into a vault on the server.
