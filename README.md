@@ -13,7 +13,8 @@ notes.
   Linux box or VPS, or run as a container. No CouchDB, no S3, no Cloudflare, no account.
 - **End-to-end encryption**: AES-256-GCM on the device, key from your passphrase through
   Argon2id. File and folder names are sealed too. The server holds ciphertext under
-  ciphertext names and can read none of it. Encryption can be turned on later.
+  ciphertext names and can read none of it. In this fork it is not optional: the plugin
+  syncs nothing until a passphrase is set.
 - **Conflicts are asked, never decided for you**: edits to different lines merge on their
   own; edits to the same lines keep both versions whole and ask, with each side named
   after the device it came from. An edit always beats a deletion.
