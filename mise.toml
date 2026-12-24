@@ -1,22 +1,58 @@
 # obsidian-vaultsync: Obsidian plugin (TypeScript, pnpm) at the root, sync server
 # (Go) in server/. `mise tasks` lists the tasks, `mise run <task>` runs one.
 
+min_version = "2026.9.0"
+
 [settings]
+experimental = true # [deps] below is experimental
 minimum_release_age = "3d"
 
 [tools]
-node = "26.13.1"
-pnpm = "12.18.0"
-go = "1.27.4"
+node = "26.15.1"
+pnpm = "12.30.1"
+go = "1.27.5"
+"aqua:google/osv-scanner" = "2.7.1"
 
+# =============================================================================
+# Dependencies
+# =============================================================================
+# Runs before any `mise run` / `mise x` when pnpm-lock.yaml is newer than
+# node_modules. By hand: `mise deps`. Go modules need no provider: the go
+# command fetches them, checked against go.sum, on the first build or test.
+[deps.pnpm]
+auto = true
+run = "pnpm install --frozen-lockfile"
+
+# =============================================================================
+# Setup
+# =============================================================================
+# A local core.hooksPath would bypass a global hook dispatcher, so it is set
+# only where no dispatcher exists.
 [tasks.setup]
-description = "Install tools and dependencies (run by hand; safe to re-run)"
-run = [
-  "mise install",
-  "pnpm install --frozen-lockfile",
-  "cd server && go mod download",
-]
+description = "One command after cloning: wire the git hooks, print next steps"
+run = """
+hooks_dir=$(git config --global --get core.hooksPath) || hooks_dir=
+case "$hooks_dir" in
+  "~") hooks_dir=$HOME ;;
+  "~/"*) hooks_dir="$HOME/${hooks_dir#"~/"}" ;;
+esac
+if [ -n "$hooks_dir" ] && [ -x "$hooks_dir/ct-hook-dispatch" ]; then
+  [ "$(git config --local --get core.hooksPath)" = ".githooks" ] && git config --local --unset core.hooksPath
+  echo 'git hooks: global dispatcher runs .githooks'
+else
+  git config core.hooksPath .githooks
+  echo 'git hooks: core.hooksPath = .githooks'
+fi
+echo
+echo 'Setup complete. Next:'
+echo '  mise run dev      rebuild main.js on every change'
+echo '  mise run ci:fast  types and lint; pre-commit runs it'
+echo '  mise run ci       before saying a change is done'
+"""
 
+# =============================================================================
+# Dev / build
+# =============================================================================
 [tasks.dev]
 description = "Rebuild main.js on every change (esbuild watch)"
 run = "pnpm run dev"
@@ -30,6 +66,31 @@ description = "Build the plugin bundle (main.js) and the sync server"
 depends = ["build:server"]
 run = "pnpm run build"
 
+# main.js is tracked: rebuild before committing.
+[tasks.clean]
+description = "Remove build output (bin/ and main.js)"
+run = "make clean"
+
+# =============================================================================
+# Format / lint / types
+# =============================================================================
+[tasks.fmt]
+description = "Format the server (gofmt)"
+dir = "server"
+run = "gofmt -w ."
+
+[tasks.lint]
+description = "gofmt check and go vet on the server (read-only)"
+dir = "server"
+run = ['test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)', "go vet ./..."]
+
+[tasks.typecheck]
+description = "Type-check the plugin"
+run = "pnpm run check"
+
+# =============================================================================
+# Test
+# =============================================================================
 # The integration tests drive the real engine against a real server, so the
 # binary has to exist before they run.
 [tasks."test:plugin"]
@@ -46,24 +107,30 @@ run = "go test -race ./..."
 description = "Plugin and server tests"
 depends = ["test:plugin", "test:server"]
 
-[tasks.typecheck]
-description = "Type-check the plugin"
-run = "pnpm run check"
+# =============================================================================
+# Security
+# =============================================================================
+# Needs network, and its result moves as advisories are published, so it stays
+# out of ci:fast and ci: a commit must not go red for an advisory it did not cause.
+[tasks."security:deps"]
+description = "Scan pnpm-lock.yaml and go.mod for known vulnerabilities"
+run = "osv-scanner scan source -L pnpm-lock.yaml -L server/go.mod"
 
-[tasks.lint]
-description = "gofmt check and go vet on the server"
-dir = "server"
-run = ['test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)', "go vet ./..."]
+# =============================================================================
+# CI levels
+# =============================================================================
+# Steps live in `run`, not `depends`: a level is a plain list, top to bottom.
+[tasks."ci:fast"]
+description = "Fast level: types and lint, no tests. Pre-commit runs it"
+run = ["mise run typecheck", "mise run lint"]
 
-[tasks.fmt]
-description = "Format the server (gofmt)"
-dir = "server"
-run = "gofmt -w ."
+# The whole level takes under a minute (27 s on an M-series laptop, 2026-12-24),
+# which is what the tag records for machines that keep whole suites off macOS.
+[tasks.ci]
+description = "Change level: ci:fast plus every test, once per change"
+tags = ["macos-under-60s"]
+run = ["mise run ci:fast", "mise run test"]
 
-[tasks.check]
-description = "The gate: typecheck, lint and test"
-depends = ["typecheck", "lint", "test"]
-
-[tasks.clean]
-description = "Remove build output (bin/ and main.js, which is tracked: rebuild before committing)"
-run = "make clean"
+[tasks."ci:full"]
+description = "Full level: ci plus the dependency scan; the pipeline runs it"
+run = ["mise run ci", "mise run security:deps"]
