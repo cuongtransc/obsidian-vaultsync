@@ -14,6 +14,7 @@ import { LocalIndex } from "./index-store";
 import { defaultDeviceName, toNFC } from "./paths";
 import { SyncEngine, type SyncReport } from "./sync-engine";
 import { DEFAULT_SETTINGS, SyncSettingsTab, type SyncSettings, defaultExcludes } from "./settings";
+import { barText } from "./status";
 
 /** How long to wait after the last edit before syncing. Obsidian fires on every keystroke. */
 const DEBOUNCE_MS = 2500;
@@ -662,7 +663,9 @@ export default class LockstepPlugin extends Plugin {
 	private setStatus(text: string): void {
 		this.lastStatus = text;
 		const pending = this.index?.conflicts.length ?? 0;
-		const parts = [`${t("status.prefix")}: ${text}`];
+		// The bar gets the short form; the whole message is its tooltip, and the
+		// settings screen shows it in full.
+		const parts = [`${t("status.prefix")}: ${barText(text)}`];
 		// A word rather than a symbol: the state has to be readable at a glance, and
 		// an icon makes somebody guess at what it is trying to say.
 		if (this.encryptionWanted() || this.encryption.isLocked()) {
@@ -671,6 +674,7 @@ export default class LockstepPlugin extends Plugin {
 		if (this.settings.readOnly) parts.push(t("status.readOnly"));
 		if (pending > 0) parts.push(t("conflict.pending", { count: pending }));
 		this.statusBar?.setText(parts.join(" · "));
+		this.statusBar?.setAttribute("aria-label", `${t("status.prefix")}: ${text}`);
 	}
 
 	private client(complain = true): SyncClient | null {
