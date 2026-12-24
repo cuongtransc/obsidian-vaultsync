@@ -14,7 +14,14 @@ A device that stays offline for more than thirty days and comes back with edits 
 changed more than twenty times since may find its common ancestor gone; the plugin then
 keeps both versions instead of merging.
 
-The plugin is unchanged. A dependency scan now runs weekly on GitHub.
+The plugin now syncs encrypted or not at all. Until a passphrase is set it sends and
+reads nothing, on a timer or when Sync now is pressed, and says so once; the Initial sync
+button, which sent a vault to the server as it was, is gone. A vault already on the
+server readable still opens the way it did: set a passphrase on a device that holds every
+file and the plugin uploads it sealed and erases the readable copies. A device left
+without a passphrase on such a vault stops syncing until it has one.
+
+A dependency scan now runs weekly on GitHub.
 
 ## 1.1.4
 

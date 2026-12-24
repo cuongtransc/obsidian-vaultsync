@@ -12,7 +12,7 @@ import {
 } from "./crypto";
 import { t } from "./i18n";
 import type { SyncSettings } from "./settings";
-import { listPaths, mayPassWithoutKeyAnswer } from "./sync-engine";
+import { listPaths } from "./sync-engine";
 
 /** What the controller needs from the plugin around it. */
 export interface EncryptionPorts {
@@ -234,12 +234,12 @@ export class EncryptionController {
 
 	private async attemptEncryption(quiet: boolean, allowCreate: boolean): Promise<void> {
 		if (!this.settings.passphrase) {
-			// No passphrase means no encryption, unless the vault itself disagrees,
-			// which the guard discovers by asking the server and locks us for.
+			// No passphrase means no cipher, and the guard lets nothing through
+			// without one: it asks the server which of the two messages applies.
 			this._cipher = plaintext;
 			this._pathCipher = null;
 			this.locked = false;
-			this.cipherStatus = t("encryption.off");
+			this.cipherStatus = t("encryption.required");
 			return;
 		}
 		// The key record holds no names, so it is read through a client that needs no
@@ -367,7 +367,8 @@ export class EncryptionController {
 	}
 
 	/**
-	 * Why syncing must not happen, or empty when it may.
+	 * Why syncing must not happen, or empty when it may. It may only with the
+	 * vault's key open: this plugin never sends or reads a readable vault.
 	 *
 	 * The important case is a vault that is encrypted while this device is not set up
 	 * for it. Reading it anyway produces filenames that are ciphertext and content
@@ -397,37 +398,12 @@ export class EncryptionController {
 			const key = (await client.getVaultKey()) as VaultKeyRecord | null;
 			this.vaultHasKey = key !== null;
 			if (key) this.vaultHidesNames = key.paths === "encrypted";
-			if (!key) {
-				// Answered at last, so the wait the status bar described is over.
-				if (this.cipherStatus === t("status.keyUnknown")) this.cipherStatus = t("encryption.off");
-				// No key and no passphrase. Before the very first upload of an existing
-				// vault into an empty server, that combination must not start on its
-				// own: whatever goes up now goes up readable, permanently, and the
-				// person may simply not have reached the passphrase field yet. One
-				// explicit Sync now says they have decided; a server that already
-				// holds files says the decision was made earlier.
-				if (!manual) {
-					const localFiles = this.ports.localFileCount();
-					if (localFiles > 0 && (await this.ports.serverIsEmpty(client))) {
-						this.cipherStatus = t("encryption.firstSyncChoice", {
-							count: localFiles,
-						});
-						this.ports.setStatus(this.cipherStatus);
-						if (!this.announcedEncryptedVault) {
-							this.announcedEncryptedVault = true;
-							this.ports.notice(`VaultSync: ${this.cipherStatus}`, 15000);
-						}
-						return this.cipherStatus;
-					}
-				}
-				return "";
-			}
+			if (!key) return this.refuseReadable();
 		} catch {
-			// Cannot tell. Already told "no key" this session, this is a hiccup and
-			// refusing would help nobody. Never told, the vault may hide its names, and
-			// a plaintext pass would publish readable ones (see mayPassWithoutKeyAnswer).
-			// Said on the status bar only: offline, every pass lands here.
-			if (mayPassWithoutKeyAnswer(this.vaultHasKey)) return "";
+			// Cannot tell. Told "no key" this session, the answer is the same as it
+			// was: nothing goes up readable. Never told, the vault may hide its names
+			// too. Said on the status bar only: offline, every pass lands here.
+			if (this.vaultHasKey === false) return this.refuseReadable();
 			this.cipherStatus = t("status.keyUnknown");
 			this.ports.setStatus(this.cipherStatus);
 			return this.cipherStatus;
@@ -437,6 +413,21 @@ export class EncryptionController {
 		this.cipherStatus = t(
 			this.encryptionWanted() ? "encryption.locked" : "encryption.vaultIsEncrypted",
 		);
+		this.ports.setStatus(this.cipherStatus);
+		if (!this.announcedEncryptedVault) {
+			this.announcedEncryptedVault = true;
+			this.ports.notice(`VaultSync: ${this.cipherStatus}`, 15000);
+		}
+		return this.cipherStatus;
+	}
+
+	/**
+	 * No key on the vault and no passphrase here. This plugin sends nothing
+	 * readable: not on a timer and not on a press. The way forward is a passphrase,
+	 * and the message says so once.
+	 */
+	private refuseReadable(): string {
+		this.cipherStatus = t("encryption.required");
 		this.ports.setStatus(this.cipherStatus);
 		if (!this.announcedEncryptedVault) {
 			this.announcedEncryptedVault = true;

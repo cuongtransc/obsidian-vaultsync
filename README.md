@@ -135,7 +135,11 @@ before they leave, file and folder names included. The key comes from the passph
 through Argon2id and goes nowhere. A wrong passphrase stops syncing; it never falls
 back to plaintext.
 
-It can be turned on later, on a vault already on the server. The plugin uploads every
+In this fork the passphrase is not optional: until one is set the plugin syncs nothing,
+on a timer or on a press, so no note reaches the server readable.
+
+A vault that is already on the server readable, from the original plugin, is sealed the
+same way: set a passphrase on a device that holds every file. The plugin uploads every
 file again, sealed, then erases the readable copies and their history; other devices
 join with the same passphrase once it is done. If the app is closed halfway, it
 continues on the next start.

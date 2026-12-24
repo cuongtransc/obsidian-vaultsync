@@ -82,8 +82,6 @@ const en: Dict = {
 	"settings.encrypt.unlock": "Unlock & sync",
 	"settings.encrypt.setTip":
 		"Seals this vault with the passphrase as it is right now. Until this is pressed, nothing is created and nothing syncs.",
-	"encryption.firstSyncChoice":
-		"First sync: {count} files will go to your server as they are. Press Sync now if that is the plan. To encrypt them, set a passphrase first. Encryption can also be turned on later.",
 	"encryption.pressSet": "Passphrase typed but not set yet. Press Set passphrase when it is complete.",
 	"cmd.resetIndex": "Reset the local sync index",
 	"settings.passphrase.weak": "Weak. Short passphrases are easy to crack.",
@@ -109,7 +107,8 @@ const en: Dict = {
 	"progress.encrypting": "Encrypting: {pct}% ({done} of {total})",
 	"progress.doneMigrated": "Done. Everything on the server is encrypted.",
 	"cmd.encrypt": "Encrypt everything on the server",
-	"encryption.off": "Encryption is off. The server can read your notes.",
+	"encryption.required":
+		"Nothing syncs yet. This plugin only syncs encrypted: enter a passphrase in the plugin settings and press Set passphrase.",
 	"encryption.locked": "Enter the passphrase to unlock this vault.",
 	"encryption.vaultIsEncrypted":
 		"This vault is encrypted. Enter its passphrase in the plugin settings. Nothing is downloaded until then, because without the key the files arrive unreadable and under unreadable names.",
@@ -128,10 +127,6 @@ const en: Dict = {
 	"settings.addDevice.name": "Link a new device",
 	"settings.addDevice.desc": "A code and a link that set up your phone or laptop in one tap.",
 	"settings.addDevice.button": "Link device",
-	"settings.initial.name": "Initial sync",
-	"settings.initial.desc":
-		"One press, once: your {count} files go to the server as they are, not encrypted, and from then on syncing is fully automatic. Notes go first, so you can link your phone right away. To encrypt instead, set a passphrase below and it starts on its own.",
-	"settings.initial.button": "Initial sync",
 	"progress.plain": "Syncing: {pct}% ({done} of {total})",
 	"progress.download": "Downloading: {pct}% ({done} of {total})",
 	"progress.encrypted": "Encrypted sync: {pct}% ({done} of {total})",
@@ -308,8 +303,6 @@ const ru: Dict = {
 	"settings.encrypt.unlock": "Открыть и синкать",
 	"settings.encrypt.setTip":
 		"Запечатывает волт паролем ровно в его текущем виде. Пока кнопка не нажата, ничего не создаётся и не синкается.",
-	"encryption.firstSyncChoice":
-		"Первый синк: {count} файлов уйдут на твой сервер как есть. Нажми Sync now, если так и задумано. Чтобы шифровать, сначала задай пароль. Включить шифрование можно и позже.",
 	"encryption.pressSet": "Пароль набран, но ещё не задан. Нажми Задать пароль, когда допишешь.",
 	"cmd.resetIndex": "Сбросить локальный индекс синхронизации",
 	"settings.passphrase.weak": "Слабый. Короткий пароль легко взломать.",
@@ -335,7 +328,8 @@ const ru: Dict = {
 	"progress.encrypting": "Шифрование: {pct}% ({done} из {total})",
 	"progress.doneMigrated": "Готово. Всё на сервере зашифровано.",
 	"cmd.encrypt": "Зашифровать всё на сервере",
-	"encryption.off": "Шифрование выключено. Сервер видит твои заметки.",
+	"encryption.required":
+		"Синхронизация ещё не идёт. Плагин синхронизирует только в зашифрованном виде: введи пароль в настройках плагина и нажми Задать пароль.",
 	"encryption.locked": "Введи пароль, чтобы открыть волт.",
 	"encryption.vaultIsEncrypted":
 		"Этот волт зашифрован. Введи его пароль в настройках плагина. До этого ничего не скачивается: без ключа файлы приедут нечитаемыми и под нечитаемыми именами.",
@@ -354,10 +348,6 @@ const ru: Dict = {
 	"settings.addDevice.name": "Подключить новое устройство",
 	"settings.addDevice.desc": "Код и ссылка, которые настраивают телефон или ноутбук в одно касание.",
 	"settings.addDevice.button": "Подключить",
-	"settings.initial.name": "Первый синк",
-	"settings.initial.desc":
-		"Одно нажатие, один раз: {count} файлов уйдут на сервер как есть, без шифрования, а дальше синхронизация полностью автоматическая. Заметки идут первыми, так что телефон можно подключать сразу. Чтобы зашифровать, задай пароль ниже: она начнётся сама.",
-	"settings.initial.button": "Первый синк",
 	"progress.plain": "Синхронизация: {pct}% ({done} из {total})",
 	"progress.download": "Загрузка: {pct}% ({done} из {total})",
 	"progress.encrypted": "Шифрованная синхронизация: {pct}% ({done} из {total})",

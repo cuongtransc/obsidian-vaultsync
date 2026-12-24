@@ -203,11 +203,15 @@ test("the guard refuses a pass when it has never heard whether the vault has a k
 	assert.equal(controller.cipher.enabled, false);
 });
 
-test("the guard lets a pass through a hiccup once it has heard there is no key", async () => {
-	const { controller, server } = setup();
-	assert.equal(await controller.reasonNotToSync(), "");
+// This fork syncs encrypted or not at all: a vault with no key and a device with
+// no passphrase has nothing it may send, on a timer or on a press.
+test("the guard refuses a pass without a passphrase even when the vault has no key", async () => {
+	const { controller, server, said } = setup();
+	assert.match(await controller.reasonNotToSync(), /passphrase/i);
 	server.fail = new Error("could not connect");
-	assert.equal(await controller.reasonNotToSync(), "");
+	assert.match(await controller.reasonNotToSync(), /passphrase/i, "a hiccup does not open the gate");
+	assert.equal(controller.cipher.enabled, false);
+	assert.equal(said.notices.length, 1, "said once, not on every pass");
 });
 
 test("the guard locks a device without a passphrase out of an encrypted vault, and says so once", async () => {
@@ -225,10 +229,19 @@ test("the guard locks a device without a passphrase out of an encrypted vault, a
 	assert.equal(said.notices.length, 1);
 });
 
-test("the first upload of a vault into an empty server waits for Sync now", async () => {
+test("a press by hand does not send a readable vault either", async () => {
 	const { controller } = setup({ localFiles: 5 });
-	assert.match(await controller.reasonNotToSync(false), /./, "not on its own");
-	assert.equal(await controller.reasonNotToSync(true), "", "a press by hand is the decision");
+	assert.match(await controller.reasonNotToSync(false), /passphrase/i);
+	assert.match(await controller.reasonNotToSync(true), /passphrase/i, "Sync now is not a way around it");
+});
+
+test("once the passphrase is set the same vault syncs", async () => {
+	const { controller, settings } = setup({ localFiles: 5 });
+	assert.match(await controller.reasonNotToSync(true), /passphrase/i);
+	settings.passphrase = "four unrelated words here";
+	await controller.applyEncryption(false, true);
+	assert.equal(controller.cipher.enabled, true);
+	assert.equal(await controller.reasonNotToSync(), "");
 });
 
 // A device that has learned the vault hides names, and has no path key yet, could

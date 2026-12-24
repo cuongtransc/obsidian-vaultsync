@@ -127,7 +127,6 @@ export class SyncSettingsTab extends PluginSettingTab {
 		}
 		return [
 			this.conflictsGroup(),
-			this.initialSyncRow(),
 			this.lastSummaryRow(),
 			this.encryptionBanner(),
 			this.passphraseRow(),
@@ -157,47 +156,13 @@ export class SyncSettingsTab extends PluginSettingTab {
 
 	// --- decisions first ----------------------------------------------------------
 
-	/**
-	 * The first sync of an existing vault into an empty server is a decision, and it
-	 * is the first thing on the screen until it has been made. Once the server holds
-	 * anything the question no longer exists and neither does the block.
-	 */
-	private initialSyncRow(): SettingDefinition {
-		const files = this.app.vault.getFiles().length;
-		return {
-			name: t("settings.initial.name"),
-			desc: t("settings.initial.desc", { count: files }),
-			visible: () =>
-				this.plugin.serverLooksEmpty() === true &&
-				!this.plugin.encryptionWanted() &&
-				this.app.vault.getFiles().length > 0,
-			render: (setting) => {
-				setting.addButton((b) =>
-					b
-						.setCta()
-						.setButtonText(t("settings.initial.button"))
-						.onClick(() => {
-							b.setDisabled(true);
-							void (async () => {
-								await this.plugin.syncNow();
-								await this.plugin.refreshServerVault();
-								this.update();
-							})();
-						}),
-				);
-				this.plugin.progressTargets.push(this.progressLine(setting));
-			},
-		};
-	}
-
-	/** Where the initial-sync block stood: if a sync just finished, say so there. */
+	/** If a sync just finished, say so at the top. */
 	private lastSummaryRow(): SettingDefinition {
 		return {
 			name: "",
 			searchable: false,
 			visible: () =>
-				this.plugin.lastSummary !== null &&
-				!(this.plugin.serverLooksEmpty() === true && !this.plugin.encryptionWanted()),
+				this.plugin.lastSummary !== null,
 			render: (setting) => {
 				setting.settingEl.empty();
 				setting.settingEl.addClass("lockstep-row-bare");
