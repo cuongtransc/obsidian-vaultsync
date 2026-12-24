@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.5
+
+The server now collects old history on its own. Every six hours it drops revisions that
+are both older than thirty days and deeper than twenty per file, the policy `sync-server
+gc` already had, and removes content nothing points at any more, including what an upload
+that ended in a conflict left behind. Until now history of a file that still existed was
+only collected by running `gc` by hand, so a vault only grew. The current revision of a
+file is never touched, and deleted files still follow the retention window set in the
+plugin; a vault set to keep deletions keeps them.
+
+A device that stays offline for more than thirty days and comes back with edits to a file
+changed more than twenty times since may find its common ancestor gone; the plugin then
+keeps both versions instead of merging.
+
+The plugin is unchanged. A dependency scan now runs weekly on GitHub.
+
 ## 1.1.4
 
 The first release of the fork at cuongtransc/obsidian-vaultsync. BRAT installs the plugin

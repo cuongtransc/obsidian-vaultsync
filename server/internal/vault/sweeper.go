@@ -11,15 +11,19 @@ import (
 	"github.com/cuongnbms/obsidian-vaultsync/server/internal/store"
 )
 
-// Sweeper erases deletions that have outlived their retention.
+// Sweeper is the only thing on this server that deletes without being asked.
 //
-// This is the only thing on this server that deletes without being asked, and it is
-// deliberate: "deleted" has to mean gone eventually, or the word is a lie and a
-// vault becomes a place where nothing can ever be taken back out.
+// It erases deletions that have outlived their retention: "deleted" has to mean
+// gone eventually, or the word is a lie and a vault becomes a place where
+// nothing can ever be taken back out.
 //
-// It only touches files that are already deleted and already past the window their
-// owner set. History of files that still exist is never collected on a timer, and
-// there is no schedule that can reach it.
+// It also drops history of files that still exist once a revision is both
+// older than thirty days and deeper than twenty, the same policy as the gc
+// command. Every edit stores the whole file, so a vault whose history is never
+// collected only grows. The current revision of a file is never touched.
+//
+// Last, it removes content nothing points at any more, which is also what an
+// upload that ended in a conflict leaves behind.
 type Sweeper struct {
 	Registry *Registry
 	Interval time.Duration
@@ -64,16 +68,17 @@ func (s *Sweeper) once() {
 			s.Log.Error("sweeper: opening vault", "vault", name, "err", err)
 			continue
 		}
+		// Zero days: this vault keeps its deletions. ForgetDeleted does nothing then.
 		days := retention(files)
-		if days <= 0 {
-			continue // this vault keeps its deletions
-		}
 		forgotten, err := files.ForgetDeleted(days)
 		if err != nil {
 			s.Log.Error("sweeper: forgetting deletions", "vault", name, "err", err)
 			continue
 		}
-		if forgotten == 0 {
+		policy := store.DefaultGCPolicy()
+		pruned, err := files.PruneHistory(policy.KeepDays, policy.KeepRevisions)
+		if err != nil {
+			s.Log.Error("sweeper: pruning history", "vault", name, "err", err)
 			continue
 		}
 		swept, err := blobs.Sweep(files.LiveHashes, SweepGrace, false)
@@ -81,8 +86,12 @@ func (s *Sweeper) once() {
 			s.Log.Error("sweeper: removing content", "vault", name, "err", err)
 			continue
 		}
-		s.Log.Info("erased deletions past their window",
-			"vault", name, "days", days, "files", forgotten, "bytes", swept.Bytes)
+		if forgotten == 0 && pruned == 0 && swept.Removed == 0 {
+			continue
+		}
+		s.Log.Info("swept",
+			"vault", name, "retention_days", days, "deletions", forgotten,
+			"revisions", pruned, "content_files", swept.Removed, "bytes", swept.Bytes)
 	}
 }
 

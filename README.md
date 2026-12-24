@@ -82,8 +82,9 @@ already runs on the machine, and prints a link that sets up your first device. R
 again to update; your data is left alone.
 
 Already have a vault? `sync-server import --from ~/Vault`. Want space back?
-`sync-server gc --dry-run` shows what old history it would drop; nothing is collected
-without being asked. No domain? A private network like Tailscale works: point the
+The server drops history that is both older than thirty days and deeper than twenty
+revisions on its own, every six hours; `sync-server gc --dry-run` shows what a
+different policy would drop. No domain? A private network like Tailscale works: point the
 plugin at the private address and skip TLS entirely.
 
 There is a [`docker-compose.yml`](docker-compose.yml) for machines that only run

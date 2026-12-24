@@ -3,6 +3,7 @@
 package store
 
 import (
+	"errors"
 	"math"
 	"time"
 )
@@ -47,14 +48,7 @@ func (s *Store) Collect(p GCPolicy) (GCResult, error) {
 
 	// Old and deep revisions of files that still exist. The window is per path, so
 	// the most recent KeepRevisions of every file survive whatever their age.
-	res, err := tx.Exec(`
-		DELETE FROM revisions WHERE (path, rev) IN (
-			SELECT r.path, r.rev FROM revisions r
-			JOIN files f ON f.path = r.path
-			WHERE r.rev <> f.rev
-			  AND r.mtime < ?
-			  AND r.rev <= f.rev - ?
-		)`, cutoff, p.KeepRevisions)
+	res, err := tx.Exec(dropOldDeepRevisions, cutoff, p.KeepRevisions)
 	if err != nil {
 		return out, err
 	}
@@ -81,12 +75,38 @@ func (s *Store) Collect(p GCPolicy) (GCResult, error) {
 	return out, tx.Commit()
 }
 
+// Old and deep revisions of files that still exist. The current revision of a
+// file is excluded by name, whatever the two numbers are.
+const dropOldDeepRevisions = `
+	DELETE FROM revisions WHERE (path, rev) IN (
+		SELECT r.path, r.rev FROM revisions r
+		JOIN files f ON f.path = r.path
+		WHERE r.rev <> f.rev
+		  AND r.mtime < ?
+		  AND r.rev <= f.rev - ?
+	)`
+
+// PruneHistory drops revisions that are both older than keepDays and deeper than
+// keepRevisions, and nothing else: deleted files and their history are left to
+// the retention window their owner set. It is the part of Collect that is safe
+// to run on a timer.
+func (s *Store) PruneHistory(keepDays, keepRevisions int) (int64, error) {
+	if keepRevisions < 1 {
+		return 0, errors.New("keepRevisions must be at least 1: the current version is not history")
+	}
+	cutoff := time.Now().AddDate(0, 0, -keepDays).UnixMilli()
+	res, err := s.db.Exec(dropOldDeepRevisions, cutoff, keepRevisions)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
 // ForgetDeleted erases files that were deleted more than the given number of days
 // ago, along with every revision of them.
 //
-// This is the one thing here that happens on its own, because "deleted" has to mean
-// gone eventually or the word is a lie. Everything else about collection stays
-// manual. Zero days means never, and a vault set that way keeps deletions for good.
+// It happens on its own, because "deleted" has to mean gone eventually or the
+// word is a lie. Zero days means never, and a vault set that way keeps deletions for good.
 func (s *Store) ForgetDeleted(days int) (int64, error) {
 	if days <= 0 {
 		return 0, nil
