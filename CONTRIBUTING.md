@@ -11,13 +11,15 @@ are how that promise is kept rather than asserted.
 Tool versions (node, pnpm, go) are pinned in `mise.toml`.
 
 ```bash
-mise run setup    # install the pinned tools and dependencies
-mise run check    # types, gofmt and vet, then every test
+mise run setup    # wire the git hooks; tools and dependencies install on first use
+mise run ci       # types, gofmt and vet, then every test
 ```
 
-`mise run check` builds the server first, which the integration tests need, then runs
+`mise run ci` builds the server first, which the integration tests need, then runs
 the data loss scenarios against a real server (`test:server`) and the plugin's merge,
-encryption, and two-devices-end-to-end tests (`test:plugin`). `mise tasks` lists the rest.
+encryption, and two-devices-end-to-end tests (`test:plugin`). The pre-commit hook runs
+`mise run ci:fast` (types and lint only); the pipeline runs `mise run ci:full`, which adds
+a scan of the lockfiles for known vulnerabilities (`security:deps`). `mise tasks` lists the rest.
 
 The plugin tests spin up a real server and drive the real engine against it with two vaults
 on disk. Only Obsidian itself is stubbed.
