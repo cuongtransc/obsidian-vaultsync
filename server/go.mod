@@ -1,9 +1,9 @@
 module github.com/cuongnbms/obsidian-vaultsync/server
 
-go 1.24
+go 1.25.0
 
 require (
-	golang.org/x/text v0.21.0
+	golang.org/x/text v0.39.0
 	modernc.org/sqlite v1.34.5
 )
 
