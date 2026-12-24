@@ -720,7 +720,7 @@ func TestJoinPageLeadsToATokenOnce(t *testing.T) {
 	for _, want := range []string{
 		"obsidian://vaultsync-setup?", "code=" + made.Code, "device=phone", "Install", "Connect",
 		// Not in the community catalogue: BRAT first, then the plugin from its repository.
-		"obsidian://show-plugin?id=obsidian42-brat", "obsidian://brat?plugin=cuongnbms/obsidian-vaultsync",
+		"obsidian://show-plugin?id=obsidian42-brat", "obsidian://brat?plugin=cuongtransc/obsidian-vaultsync",
 	} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("join page lacks %q:\n%s", want, page)

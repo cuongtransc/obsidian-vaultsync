@@ -72,7 +72,7 @@ background, and every fifteen seconds while it is open.
 A machine reachable from the internet, and a domain name pointed at it:
 
 ```bash
-curl -fsSLO https://github.com/cuongnbms/obsidian-vaultsync/releases/latest/download/install.sh
+curl -fsSLO https://github.com/cuongtransc/obsidian-vaultsync/releases/latest/download/install.sh
 less install.sh    # read what you are about to run as root; q to close
 sudo bash install.sh sync.example.com
 ```
@@ -109,7 +109,7 @@ run these against the container and let it use its default `/data` (the path you
 mount provides), rather than passing `--data`:
 
 ```bash
-docker run --rm -v /your/data:/data ghcr.io/cuongnbms/obsidian-vaultsync:latest \
+docker run --rm -v /your/data:/data ghcr.io/cuongtransc/obsidian-vaultsync:latest \
   token add --vault work --name laptop
 ```
 
@@ -119,7 +119,7 @@ VaultSync is not in the community catalogue. Install it with
 [BRAT](https://github.com/TfTHacker/obsidian42-brat), which also keeps it up to date:
 
 1. Settings → Community plugins → Browse → **BRAT** → Install → Enable.
-2. BRAT → **Add beta plugin** → `cuongnbms/obsidian-vaultsync` → **Add plugin**, then
+2. BRAT → **Add beta plugin** → `cuongtransc/obsidian-vaultsync` → **Add plugin**, then
    enable **VaultSync** under Community plugins.
 
 The join page a new device opens has a button for each of these steps.
@@ -158,4 +158,6 @@ MIT, the whole repository. See [LICENSE](LICENSE).
 
 ## Author
 
-Maintained by [Cuong Nguyen](https://github.com/cuongnbms).
+This fork is maintained by [Cuong Tran](https://github.com/cuongtransc). VaultSync was written by
+[Cuong Nguyen](https://github.com/cuongnbms) and Stephan Sergeev; the original lives at
+[cuongnbms/obsidian-vaultsync](https://github.com/cuongnbms/obsidian-vaultsync).

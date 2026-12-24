@@ -43,7 +43,7 @@ jobs:
         run: sha256sum * > SHA256SUMS
 
       # GitHub signs a statement that these exact bytes came out of this workflow
-      # on this commit. Anyone can check it: gh attestation verify main.js --owner cuongnbms
+      # on this commit. Anyone can check it: gh attestation verify main.js --owner cuongtransc
       - name: attest provenance
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:

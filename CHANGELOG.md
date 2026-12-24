@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.4
+
+The first release of the fork at cuongtransc/obsidian-vaultsync. BRAT installs the plugin
+from there, and the join page, the installer and the container image name point there too.
+Nothing in the sync protocol changes: a 1.1.3 device and a 1.1.4 server, or the other way
+round, work together.
+
+The server no longer builds with golang.org/x/text 0.21.0 (GO-2026-5970), and the build no
+longer uses esbuild 0.24.2 (GHSA-67mh-4wv8-2f99) or pulls moment 2.29.4
+(GHSA-4p3w-j4w9-5jqw). Releases and CI run from actions pinned to a commit.
+
 ## 1.1.3
 
 A deleted note stays recoverable for the whole retention window. The window used to count
