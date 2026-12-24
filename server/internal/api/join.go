@@ -31,7 +31,7 @@ const joinTTL = 15 * time.Minute
 // catalogue, then BRAT's own obsidian://brat link with the repository filled in.
 const (
 	bratID     = "obsidian42-brat"
-	pluginRepo = "cuongnbms/obsidian-vaultsync"
+	pluginRepo = "cuongtransc/obsidian-vaultsync"
 )
 
 func (s *Server) createJoin(w http.ResponseWriter, r *http.Request, c ctx) {

@@ -10,7 +10,7 @@
 
 services:
   vaultsync:
-    image: ghcr.io/cuongnbms/obsidian-vaultsync:latest
+    image: ghcr.io/cuongtransc/obsidian-vaultsync:latest
     container_name: vaultsync
     restart: unless-stopped
     # Loopback only. Put a reverse proxy with TLS in front of it, the way the
