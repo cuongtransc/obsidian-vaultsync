@@ -82,8 +82,9 @@ already runs on the machine, and prints a link that sets up your first device. R
 again to update; your data is left alone.
 
 Already have a vault? `sync-server import --from ~/Vault`. Want space back?
-`sync-server gc --dry-run` shows what old history it would drop; nothing is collected
-without being asked. No domain? A private network like Tailscale works: point the
+The server drops history that is both older than thirty days and deeper than twenty
+revisions on its own, every six hours; `sync-server gc --dry-run` shows what a
+different policy would drop. No domain? A private network like Tailscale works: point the
 plugin at the private address and skip TLS entirely.
 
 There is a [`docker-compose.yml`](docker-compose.yml) for machines that only run
@@ -134,7 +135,11 @@ before they leave, file and folder names included. The key comes from the passph
 through Argon2id and goes nowhere. A wrong passphrase stops syncing; it never falls
 back to plaintext.
 
-It can be turned on later, on a vault already on the server. The plugin uploads every
+In this fork the passphrase is not optional: until one is set the plugin syncs nothing,
+on a timer or on a press, so no note reaches the server readable.
+
+A vault that is already on the server readable, from the original plugin, is sealed the
+same way: set a passphrase on a device that holds every file. The plugin uploads every
 file again, sealed, then erases the readable copies and their history; other devices
 join with the same passphrase once it is done. If the app is closed halfway, it
 continues on the next start.
