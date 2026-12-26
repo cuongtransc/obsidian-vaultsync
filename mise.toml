@@ -66,6 +66,13 @@ description = "Build the plugin bundle (main.js) and the sync server"
 depends = ["build:server"]
 run = "pnpm run build"
 
+# The cases in e2e/ run the built plugin in a real Obsidian against bin/sync-server.
+# obsidian-lab, a local tool that is not part of this repo, runs them: `obsidian-lab test`.
+[tasks."build:e2e"]
+description = "Build everything the end-to-end cases in e2e/ need"
+depends = ["build"]
+run = "node esbuild.test.mjs"
+
 # main.js is tracked: rebuild before committing.
 [tasks.clean]
 description = "Remove build output (bin/ and main.js)"
