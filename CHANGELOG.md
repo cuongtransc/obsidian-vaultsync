@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+The status bar is icons now. A synced vault is a single check mark; a sync in progress, a
+missing connection, a read-only device and undecided conflicts have an icon each. Words
+appear only where something has to be done: a locked vault, a sync held back, an error. The
+tooltip has all of it in words, sequence number and encryption included, and the settings
+show the whole message. A sync that failed for some files, or never reached the server, now
+shows an error there; it used to read "up to date".
+
 ## 1.1.5
 
 The server now collects old history on its own. Every six hours it drops revisions that
