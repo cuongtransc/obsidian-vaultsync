@@ -24,6 +24,10 @@ a scan of the lockfiles for known vulnerabilities (`security:deps`). `mise tasks
 The plugin tests spin up a real server and drive the real engine against it with two vaults
 on disk. Only Obsidian itself is stubbed.
 
+The cases in `e2e/` go one step further: the built plugin in a real Obsidian, with a real server and
+a second device. They run on a Mac with the maintainer's `obsidian-lab` tool, not in the pipeline:
+`mise run build:e2e`, then `obsidian-lab test`.
+
 ## Where things live
 
 `server/` is Go with no cgo. The plugin is TypeScript in `src/`, bundled by esbuild into `main.js` at the root, where Obsidian looks for it. `spec/` describes
