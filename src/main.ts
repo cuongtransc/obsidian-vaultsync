@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-import { MarkdownView, Notice, Plugin, TAbstractFile, TFile, normalizePath, Platform } from "obsidian";
+import { MarkdownView, Notice, Plugin, TAbstractFile, TFile, normalizePath, Platform, setIcon } from "obsidian";
 import { ApiError, SyncClient, redeemJoin } from "./api";
 import { ConflictModal } from "./conflict-modal";
 import { showConflictNotice } from "./conflict-notice";
@@ -14,7 +14,7 @@ import { LocalIndex } from "./index-store";
 import { defaultDeviceName, toNFC } from "./paths";
 import { SyncEngine, type SyncReport } from "./sync-engine";
 import { DEFAULT_SETTINGS, SyncSettingsTab, type SyncSettings, defaultExcludes } from "./settings";
-import { barText } from "./status";
+import { type StatusKind, statusView } from "./status";
 
 /** How long to wait after the last edit before syncing. Obsidian fires on every keystroke. */
 const DEBOUNCE_MS = 2500;
@@ -42,6 +42,10 @@ export default class LockstepPlugin extends Plugin {
 	private engine!: SyncEngine;
 	private statusBar: HTMLElement | null = null;
 	private lastStatus = t("status.notConnected");
+	private lastKind: StatusKind = "off";
+	private lastShort: string | undefined;
+	/** What the status bar holds now, so a repeated status does not redraw it. */
+	private drawnStatus = "";
 	private debounce: number | null = null;
 	/** A server that cannot be reached says so once, not once a minute. */
 	private announcedUnreachable = false;
@@ -118,7 +122,8 @@ export default class LockstepPlugin extends Plugin {
 					this.settings.readOnly,
 				),
 			notice: (text, ms) => new Notice(text, ms),
-			setStatus: (text) => this.setStatus(text),
+			// The controller speaks up only when it is holding a sync back.
+			setStatus: (text) => this.setStatus("blocked", text),
 			syncNow: (quiet) => this.syncNow(quiet),
 			encryptInPlace: (quiet) => this.encryptInPlace(quiet),
 			excludedOnServer: (plain) => this.engine.excludedOnServer(plain),
@@ -160,7 +165,7 @@ export default class LockstepPlugin extends Plugin {
 								{ pct, done, total },
 							)
 						: t("status.progress", { done, path: path.split("/").pop() ?? path });
-				this.setStatus(text);
+				this.setStatus("busy", text);
 				this.showProgress(text);
 			},
 			onConflict: (path) => {
@@ -179,7 +184,14 @@ export default class LockstepPlugin extends Plugin {
 
 		this.addSettingTab(new SyncSettingsTab(this.app, this));
 		this.statusBar = this.addStatusBarItem();
-		this.setStatus(t("status.index", { files: this.index.size, seq: this.index.lastSeq }));
+		this.statusBar.addClass("lockstep-status", "mod-clickable");
+		this.statusBar.setAttribute("data-tooltip-position", "top");
+		this.setStatus(
+			"off",
+			this.settings.serverUrl && this.settings.token
+				? t("status.index", { files: this.index.size, seq: this.index.lastSeq })
+				: t("status.notConnected"),
+		);
 
 		this.addCommand({ id: "sync-now", name: t("cmd.sync"), callback: () => void this.syncNow() });
 		// The same "Sync now", one tap away. The ribbon, unlike the status bar, is
@@ -415,7 +427,7 @@ export default class LockstepPlugin extends Plugin {
 	/** Drop questions that no longer have two answers. */
 	async pruneConflicts(): Promise<void> {
 		await this.engine.pruneConflicts();
-		this.setStatus(this.lastStatus);
+		this.refreshStatus();
 	}
 
 	/** Apply a decision about a conflict and refresh what the status bar shows. */
@@ -423,7 +435,7 @@ export default class LockstepPlugin extends Plugin {
 		if (this.refusedReadOnly()) return;
 		try {
 			await this.engine.resolveConflict(path, choice);
-			this.setStatus(this.lastStatus);
+			this.refreshStatus();
 		} finally {
 			this.syncIfAsked();
 		}
@@ -616,7 +628,7 @@ export default class LockstepPlugin extends Plugin {
 		this.settings.readOnly = on;
 		await this.saveSettings();
 		this.enforceReadingView();
-		this.setStatus(this.lastStatus);
+		this.refreshStatus();
 		new Notice(t(on ? "readOnly.turnedOn" : "readOnly.turnedOff"));
 		this.scheduleSync();
 	}
@@ -660,21 +672,42 @@ export default class LockstepPlugin extends Plugin {
 		).open();
 	}
 
-	private setStatus(text: string): void {
+	private setStatus(kind: StatusKind, text: string, short?: string): void {
+		this.lastKind = kind;
 		this.lastStatus = text;
-		const pending = this.index?.conflicts.length ?? 0;
-		// The bar gets the short form; the whole message is its tooltip, and the
-		// settings screen shows it in full.
-		const parts = [`${t("status.prefix")}: ${barText(text)}`];
-		// A word rather than a symbol: the state has to be readable at a glance, and
-		// an icon makes somebody guess at what it is trying to say.
-		if (this.encryptionWanted() || this.encryption.isLocked()) {
-			parts.push(this.encryption.isLocked() ? t("status.lockedShort") : t("status.encrypted"));
+		this.lastShort = short;
+		this.refreshStatus();
+	}
+
+	private setErrorStatus(message: string): void {
+		const short = isUnreachable(message) ? t("status.unreachable") : message;
+		this.setStatus("error", t("status.error", { message }), short);
+	}
+
+	/** Draw the last status again: the lock, read-only or the conflicts may have changed. */
+	private refreshStatus(): void {
+		const bar = this.statusBar;
+		if (!bar) return;
+		const { items, tooltip } = statusView({
+			kind: this.lastKind,
+			text: this.lastStatus,
+			short: this.lastShort,
+			locked: this.encryption.isLocked(),
+			encrypted: this.encryptionWanted(),
+			readOnly: this.settings.readOnly,
+			pending: this.index?.conflicts.length ?? 0,
+		});
+		bar.setAttribute("aria-label", tooltip);
+		// Progress arrives many times a second; redrawing would restart the spin.
+		const drawn = JSON.stringify(items);
+		if (drawn === this.drawnStatus) return;
+		this.drawnStatus = drawn;
+		bar.empty();
+		for (const item of items) {
+			const cls = item.tone ? `lockstep-status-icon is-${item.tone}` : "lockstep-status-icon";
+			setIcon(bar.createSpan({ cls }), item.icon);
+			if (item.text) bar.createSpan({ text: item.text });
 		}
-		if (this.settings.readOnly) parts.push(t("status.readOnly"));
-		if (pending > 0) parts.push(t("conflict.pending", { count: pending }));
-		this.statusBar?.setText(parts.join(" · "));
-		this.statusBar?.setAttribute("aria-label", `${t("status.prefix")}: ${text}`);
 	}
 
 	private client(complain = true): SyncClient | null {
@@ -831,7 +864,7 @@ export default class LockstepPlugin extends Plugin {
 			return;
 		}
 		const started = Date.now();
-		this.setStatus(t("status.syncing"));
+		this.setStatus("busy", t("status.syncing"));
 		if (!quiet) new Notice(t("notice.syncing"));
 		try {
 			const report = await this.engine.sync(!quiet);
@@ -894,7 +927,7 @@ export default class LockstepPlugin extends Plugin {
 		}
 		const plain = new SyncClient(this.settings.serverUrl, this.settings.token, this.settings.deviceName, null);
 		const started = Date.now();
-		this.setStatus(t("encryption.encrypting"));
+		this.setStatus("busy", t("encryption.encrypting"));
 		this.showProgress(t("encryption.encrypting"));
 		try {
 			const report = await this.engine.encryptInPlace({
@@ -909,7 +942,7 @@ export default class LockstepPlugin extends Plugin {
 			const secs = ((Date.now() - started) / 1000).toFixed(0);
 			this.lastSummary = t("progress.doneMigrated");
 			this.showProgress(this.lastSummary);
-			this.setStatus(this.lastSummary);
+			this.setStatus("ok", this.lastSummary);
 			new Notice(
 				t("encryption.migrated", { files: report.uploaded + report.kept, secs }),
 				12000,
@@ -946,7 +979,13 @@ export default class LockstepPlugin extends Plugin {
 		// A pass the barrier stopped did nothing, and "up to date" would say otherwise.
 		const status = this.encryption.status;
 		const barrier = status !== "" && report.errors.includes(status);
-		this.setStatus(barrier ? status : line);
+		// The barrier is a state, already on the status bar and already announced
+		// once. Reported as a sync error too, it doubled every notice around it.
+		const errors = report.errors.filter((e) => e !== status);
+		// Nor may a pass that failed, even in part, leave the mark of a synced vault.
+		if (barrier) this.setStatus("blocked", status);
+		else if (errors.length > 0) this.setErrorStatus(errors[0] ?? "");
+		else this.setStatus("ok", line);
 		if (barrier) {
 			// The other barriers announce themselves from the guard; this one does not,
 			// since offline it would on every pass, so a sync asked for by hand says it.
@@ -956,9 +995,6 @@ export default class LockstepPlugin extends Plugin {
 		} else if (!quiet || report.conflicts > 0 || report.kept > 0) {
 			new Notice(t("notice.syncDone", { summary: line }));
 		}
-		// The barrier is a state, already on the status bar and already announced
-		// once. Reported as a sync error too, it doubled every notice around it.
-		const errors = report.errors.filter((e) => e !== status);
 		const unreachable = errors.filter((e) => isUnreachable(e));
 		if (unreachable.length > 0) {
 			if (!this.announcedUnreachable) {
@@ -976,7 +1012,7 @@ export default class LockstepPlugin extends Plugin {
 	/** True when encryption is on and the vault is not open. Nothing may move. */
 	private blocked(quiet: boolean): boolean {
 		if (!this.encryption.isLocked()) return false;
-		this.setStatus(this.encryption.status);
+		this.setStatus("blocked", this.encryption.status);
 		if (!quiet) new Notice(`VaultSync: ${this.encryption.status}`, 8000);
 		return true;
 	}
@@ -984,7 +1020,7 @@ export default class LockstepPlugin extends Plugin {
 	async resetIndex(): Promise<void> {
 		this.index.reset();
 		await this.index.save();
-		this.setStatus(t("status.indexReset"));
+		this.setStatus("off", t("status.indexReset"));
 	}
 
 	/**
@@ -1003,7 +1039,7 @@ export default class LockstepPlugin extends Plugin {
 			const report = await this.engine.pullAll();
 			if (report.barrier) {
 				// Asked for by hand, so it is said even if a pass said it before.
-				this.setStatus(report.barrier);
+				this.setStatus("blocked", report.barrier);
 				new Notice(`VaultSync: ${report.barrier}`, 8000);
 				return;
 			}
@@ -1014,7 +1050,8 @@ export default class LockstepPlugin extends Plugin {
 				kept: report.kept,
 				secs,
 			});
-			this.setStatus(line);
+			if (report.errors.length > 0) this.setErrorStatus(report.errors[0] ?? "");
+			else this.setStatus("ok", line);
 			new Notice(t("notice.pullDone", { summary: line }));
 			for (const err of report.errors.slice(0, 3)) {
 				new Notice(t("notice.error", { what: t("error.pull"), message: err }), 8000);
@@ -1036,7 +1073,7 @@ export default class LockstepPlugin extends Plugin {
 					? e.message
 					: String(e);
 		console.error(`[vaultsync] ${what}:`, e);
-		this.setStatus(t("status.error", { message: msg }));
+		this.setErrorStatus(msg);
 		if (isUnreachable(msg)) {
 			if (this.announcedUnreachable) return;
 			this.announcedUnreachable = true;

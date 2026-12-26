@@ -201,6 +201,7 @@ const en: Dict = {
 	"status.index": "index: {files} files, seq {seq}",
 	"status.indexReset": "index reset",
 	"status.error": "error: {message}",
+	"status.unreachable": "server unreachable",
 	"status.pullSummary": "downloaded {downloaded}, skipped {skipped}, copies kept {kept} in {secs}s",
 
 	"error.pull": "Download",
@@ -420,6 +421,7 @@ const ru: Dict = {
 	"status.index": "индекс: {files} файлов, seq {seq}",
 	"status.indexReset": "индекс сброшен",
 	"status.error": "ошибка: {message}",
+	"status.unreachable": "сервер недоступен",
 	"status.pullSummary": "скачано {downloaded}, пропущено {skipped}, копий сохранено {kept} за {secs}с",
 
 	"error.pull": "Скачивание",

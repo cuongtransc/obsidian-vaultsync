@@ -191,3 +191,37 @@
 	padding: 0;
 	border: none;
 }
+
+/* The status bar item: icons, with a word only where somebody has to act. */
+.lockstep-status {
+	gap: var(--size-4-1);
+}
+
+.lockstep-status-icon {
+	display: inline-flex;
+	--icon-size: var(--icon-xs);
+}
+
+.lockstep-status-icon.is-warn {
+	color: var(--color-orange);
+}
+
+.lockstep-status-icon.is-error {
+	color: var(--color-red);
+}
+
+.lockstep-status-icon.is-busy {
+	animation: lockstep-spin 1.6s linear infinite;
+}
+
+@keyframes lockstep-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lockstep-status-icon.is-busy {
+		animation: none;
+	}
+}
