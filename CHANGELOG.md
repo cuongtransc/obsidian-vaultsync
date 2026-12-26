@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.6
 
 The status bar is icons now. A synced vault is a single check mark; a sync in progress, a
 missing connection, a read-only device and undecided conflicts have an icon each. Words
