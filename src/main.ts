@@ -179,6 +179,7 @@ export default class LockstepPlugin extends Plugin {
 					new Notice(t("notice.conflictQueued", { path }), 12000);
 				}
 			},
+			onMissedChange: (path) => this.markDirty(path),
 			log: (message, error) => console.warn(`[vaultsync] ${message}`, error ?? ""),
 		});
 
@@ -785,7 +786,9 @@ export default class LockstepPlugin extends Plugin {
 	private onRename(rawTo: string, rawFrom: string): void {
 		const to = toNFC(rawTo);
 		const from = toNFC(rawFrom);
-		if (this.engine.isSuppressed(to) || this.engine.isSuppressed(from)) return;
+		// The plugin's own moves suppress both names. With only one, a person renamed a
+		// file that was downloaded a moment ago.
+		if (this.engine.isSuppressed(to) && this.engine.isSuppressed(from)) return;
 		if (this.engine.isExcluded(to) || this.engine.isExcluded(from)) return;
 
 		const known = this.index.get(from);
@@ -854,6 +857,15 @@ export default class LockstepPlugin extends Plugin {
 	// --- the operations -------------------------------------------------------
 
 	async syncNow(quiet = false): Promise<void> {
+		if (this.encryption.awaitingServer()) {
+			// Obsidian often starts before the network does. Without this the vault
+			// stayed locked until a restart: blocked() below returns before the engine's
+			// guard, which is where a passphrase is otherwise tried again.
+			await this.applyEncryption(true).catch(() => {});
+			// Opened, and a pass has been started by that.
+			if (!this.encryption.isLocked()) return;
+			this.backoff.finished(false, Date.now(), !quiet);
+		}
 		if (!this.client(!quiet)) return;
 		if (this.blocked(quiet)) return;
 		if (this.engine.busy) {

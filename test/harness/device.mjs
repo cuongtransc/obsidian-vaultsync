@@ -122,6 +122,7 @@ export async function makeDevice(server, name, token, options = {}) {
 	};
 
 	const conflicts = [];
+	const missed = [];
 	const logs = [];
 	const stopFlag = { value: false };
 	let cipher = options.cipher ?? { enabled: false, encrypt: async (d) => d, decrypt: async (d) => d };
@@ -144,6 +145,7 @@ export async function makeDevice(server, name, token, options = {}) {
 		listLocalFiles: () => Object.keys(vault.snapshotSync()),
 		stopped: () => stopFlag.value,
 		onConflict: (path, copy) => conflicts.push({ path, copy }),
+		onMissedChange: (path) => missed.push(path),
 		log: (message, error) => logs.push(`${message}: ${error ?? ""}`),
 		trace: (line) => logs.push(`[${name}] ${line}`),
 	});
@@ -158,6 +160,7 @@ export async function makeDevice(server, name, token, options = {}) {
 		},
 		settings,
 		conflicts,
+		missed,
 		logs,
 		setCipher(c) {
 			cipher = c;
