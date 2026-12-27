@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.7
 
 Obsidian started while the server could not be reached now syncs once it can. The vault
 used to stay locked until a restart, and Sync now did nothing. A device started while
