@@ -83,6 +83,8 @@ export class EncryptionController {
 	private unlockingMayCreate = false;
 	/** The passphrase whose outcome is already known and already announced. */
 	private settledPassphrase: string | null = null;
+	/** The passphrase of an attempt that ended without an answer about it. See awaitingServer. */
+	private unansweredPassphrase: string | null = null;
 
 	constructor(private ports: EncryptionPorts) {
 		this.binding = bindingOf(ports.settings());
@@ -162,6 +164,15 @@ export class EncryptionController {
 		return this.locked;
 	}
 
+	/**
+	 * True when the vault is locked only because the server could not be asked, or
+	 * another device is still encrypting it: trying the same passphrase again is all
+	 * it takes. Not so for a wrong passphrase, one not set yet, or one being retyped.
+	 */
+	awaitingServer(): boolean {
+		return this.locked && this.unansweredPassphrase === this.settings.passphrase;
+	}
+
 	/** True when names are hidden too, not only content. */
 	hidesNames(): boolean {
 		return this._pathCipher !== null;
@@ -233,6 +244,8 @@ export class EncryptionController {
 	}
 
 	private async attemptEncryption(quiet: boolean, allowCreate: boolean): Promise<void> {
+		const passphrase = this.settings.passphrase;
+		this.unansweredPassphrase = null;
 		if (!this.settings.passphrase) {
 			// No passphrase means no cipher, and the guard lets nothing through
 			// without one: it asks the server which of the two messages applies.
@@ -261,6 +274,7 @@ export class EncryptionController {
 				this._cipher = plaintext;
 				this._pathCipher = null;
 				this.locked = true;
+				this.unansweredPassphrase = passphrase;
 				this.cipherStatus = t("encryption.inProgressElsewhere", { device: this.migration.device });
 				this.ports.setStatus(this.cipherStatus);
 				if (!quiet) this.ports.notice(`VaultSync: ${this.cipherStatus}`, 8000);
@@ -355,6 +369,7 @@ export class EncryptionController {
 				this.settledPassphrase = this.settings.passphrase;
 				if (!quiet) this.ports.notice(`VaultSync: ${this.cipherStatus}`, 10000);
 			} else {
+				this.unansweredPassphrase = passphrase;
 				this.cipherStatus = t("encryption.failed", {
 					message: e instanceof Error ? e.message : String(e),
 				});

@@ -1056,6 +1056,28 @@ test("every folder pruned in one go stops being suppressed afterwards", async (t
 	assert.equal(b.engine.isSuppressed("d1"), false);
 });
 
+test("a change made while the plugin's own write is suppressed is reported afterwards", async (t) => {
+	const { a, b, cleanup } = await twoDevices();
+	t.after(cleanup);
+	for (const n of ["edited.md", "deleted.md", "untouched.md", "gone.md"]) await a.edit(n, "one\n");
+	await a.sync();
+	await b.sync();
+	await b.vault.write("edited.md", "one\ntwo\n");
+	await b.vault.remove("deleted.md");
+	assert.deepEqual(b.missed, [], "too early: the watcher may still be delivering our own write");
+	await new Promise((r) => setTimeout(r, 1700));
+	assert.deepEqual(b.missed.sort(), ["deleted.md", "edited.md"]);
+
+	// A note created again under a name whose deletion was applied a moment ago.
+	b.missed.length = 0;
+	await a.delete("gone.md");
+	await a.sync();
+	await b.sync();
+	await b.vault.write("gone.md", "again\n");
+	await new Promise((r) => setTimeout(r, 1700));
+	assert.deepEqual(b.missed, ["gone.md"]);
+});
+
 test("a folder somebody else still uses is left alone", async (t) => {
 	const { a, b, cleanup } = await twoDevices();
 	t.after(cleanup);

@@ -117,6 +117,8 @@ export interface EngineDeps {
 	 */
 	guard: (manual: boolean) => Promise<string>;
 	onConflict: (path: string, copy: string) => void;
+	/** A person changed this file while the plugin's own write to it was suppressed. */
+	onMissedChange?: (path: string) => void;
 	/** Every file path in the vault right now. Cheap: Obsidian keeps this in memory. */
 	listLocalFiles: () => string[];
 	/** How many files the server holds, or 0 if unknown. Gives a pull a denominator. */
@@ -170,6 +172,8 @@ export function listPaths(paths: string[], shown = 5): string {
 export class SyncEngine {
 	/** Paths this plugin is writing right now, so its own writes do not look like edits. */
 	private suppressed = new Set<string>();
+	/** What the last write left on disk, by path, while that path is suppressed. */
+	private written = new Map<string, { mtime: number; size: number }>();
 	/** The tail of the folder creations in progress. See ensureParent. */
 	private makingFolders: Promise<void> = Promise.resolve();
 	/**
@@ -297,14 +301,54 @@ export class SyncEngine {
 	}
 
 	private async write(path: string, data: ArrayBuffer): Promise<void> {
+		const adapter = this.deps.app.vault.adapter;
 		this.suppressed.add(path);
+		let mine: { mtime: number; size: number } | null = null;
 		try {
 			await this.ensureParent(path);
-			await this.deps.app.vault.adapter.writeBinary(path, data);
+			await adapter.writeBinary(path, data);
+			mine = await adapter.stat(path);
+			if (mine) this.written.set(path, mine);
 		} finally {
 			// Obsidian delivers the change event after the write returns, so the guard
 			// is held a moment longer than the write itself.
-			window.setTimeout(() => this.suppressed.delete(path), 1500);
+			window.setTimeout(() => {
+				this.suppressed.delete(path);
+				// A later write to the same path answers for it.
+				if (!mine || this.written.get(path) !== mine) return;
+				this.written.delete(path);
+				void this.reportMissed(path, mine);
+			}, 1500);
+		}
+	}
+
+	/** Remove a file for the sync, without the removal looking like the person's. */
+	private async removeSuppressed(path: string): Promise<void> {
+		this.suppressed.add(path);
+		this.written.delete(path);
+		await this.deps.app.vault.adapter.remove(path);
+		window.setTimeout(() => {
+			this.suppressed.delete(path);
+			void this.reportMissed(path, null);
+		}, 1500);
+	}
+
+	/**
+	 * The guard cannot tell the plugin's own event from a person's, so an edit or a
+	 * deletion made while it was up was ignored, and never sent. Once it is down,
+	 * what is on disk is compared with what the plugin left there.
+	 */
+	private async reportMissed(path: string, left: { mtime: number; size: number } | null): Promise<void> {
+		if (this.deps.stopped() || this.suppressed.has(path)) return;
+		// Removed by the sync and tracked again since: something else answers for it.
+		if (!left && this.deps.index.get(path)) return;
+		try {
+			const now = await this.deps.app.vault.adapter.stat(path);
+			if (now?.mtime === left?.mtime && now?.size === left?.size) return;
+			this.trace(`changed here right after the sync wrote it: ${path}`);
+			this.deps.onMissedChange?.(path);
+		} catch (e) {
+			this.deps.log(`look again at ${path}`, e);
 		}
 	}
 
@@ -860,9 +904,7 @@ export class SyncEngine {
 		if (local) {
 			const backup = await this.keepAside(path, local);
 			this.trace(`read-only kept ${path} aside as ${backup}; the server has deleted it`);
-			this.suppressed.add(path);
-			await this.deps.app.vault.adapter.remove(path);
-			window.setTimeout(() => this.suppressed.delete(path), 1500);
+			await this.removeSuppressed(path);
 			await this.pruneEmptyParents(path);
 		}
 		this.deps.index.remove(path);
@@ -1264,20 +1306,20 @@ export class SyncEngine {
 					this.suppressed.add(from);
 					this.suppressed.add(path);
 					await this.ensureParent(path);
+					const parked = `${path}.lockstep-${Date.now()}`;
 					if (caseOnly) {
 						// Two steps through a name that collides with neither, because one
 						// step is a no-op where case is not part of identity.
-						const parked = `${path}.lockstep-${Date.now()}`;
 						this.suppressed.add(parked);
 						await adapter.rename(from, parked);
 						await adapter.rename(parked, path);
-						this.suppressed.delete(parked);
 					} else {
 						await adapter.rename(from, path);
 					}
 					window.setTimeout(() => {
 						this.suppressed.delete(from);
 						this.suppressed.delete(path);
+						this.suppressed.delete(parked);
 					}, 1500);
 					this.deps.index.remove(from);
 					// The plaintext hash travels with the file. Recording the server's
@@ -1394,9 +1436,7 @@ export class SyncEngine {
 		}
 		if (untouched || this.readOnly) {
 			// Untouched here since we last saw it, so the deletion is safe to apply.
-			this.suppressed.add(path);
-			await adapter.remove(path);
-			window.setTimeout(() => this.suppressed.delete(path), 1500);
+			await this.removeSuppressed(path);
 			this.deps.index.remove(path);
 			await this.pruneEmptyParents(path);
 			this.trace(`deletion applied ${path}`);

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+Obsidian started while the server could not be reached now syncs once it can. The vault
+used to stay locked until a restart, and Sync now did nothing. A device started while
+another one was encrypting the vault was stuck the same way.
+
+A note edited, renamed or deleted within a second and a half of being downloaded is now
+sent. The plugin took such a change for its own writing and never sent it, unless the note
+was changed again or Obsidian was restarted.
+
 ## 1.1.6
 
 The status bar is icons now. A synced vault is a single check mark; a sync in progress, a

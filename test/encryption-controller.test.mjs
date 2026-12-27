@@ -286,3 +286,52 @@ test("a wrong passphrase on a vault that hides names can be corrected", async ()
 	assert.equal(controller.cipher.enabled, true);
 	assert.equal(controller.isLocked(), false);
 });
+
+test("an unlock that got no answer from the server is worth repeating, and opens the vault once it answers", async () => {
+	const { controller, server, said } = setup({
+		passphrase: "right",
+		key: await keyRecord("right", { paths: "encrypted" }),
+	});
+	server.fail = new Error("net::ERR_CONNECTION_REFUSED");
+	await assert.rejects(controller.applyEncryption(true));
+	assertClosed(controller);
+	assert.equal(controller.awaitingServer(), true);
+
+	server.fail = null;
+	await controller.applyEncryption(true);
+	assert.equal(controller.isLocked(), false);
+	assert.equal(controller.awaitingServer(), false);
+	assert.equal(said.syncs, 1);
+});
+
+test("waiting for another device to finish encrypting is worth repeating", async () => {
+	const key = await keyRecord("right", { paths: "encrypted" });
+	const { controller, server } = setup({
+		passphrase: "right",
+		key: { ...key, migration: { device: "phone", mine: false } },
+	});
+	await controller.applyEncryption(true);
+	assert.equal(controller.isLocked(), true);
+	assert.equal(controller.awaitingServer(), true);
+
+	server.key = key;
+	await controller.applyEncryption(true);
+	assert.equal(controller.isLocked(), false);
+});
+
+test("a wrong passphrase, one not set yet and one being retyped are not tried again on their own", async () => {
+	const wrong = setup({ passphrase: "wrong", key: await keyRecord("right") });
+	await assert.rejects(wrong.controller.applyEncryption(true));
+	assert.equal(wrong.controller.awaitingServer(), false);
+
+	const unset = setup({ passphrase: "typed" });
+	await unset.controller.applyEncryption(true);
+	assert.equal(unset.controller.isLocked(), true);
+	assert.equal(unset.controller.awaitingServer(), false);
+
+	const retyped = setup({ passphrase: "right", key: await keyRecord("right") });
+	retyped.server.fail = new Error("network");
+	await assert.rejects(retyped.controller.applyEncryption(true));
+	retyped.settings.passphrase = "rig";
+	assert.equal(retyped.controller.awaitingServer(), false, "a fragment must not be tried from a timer");
+});
