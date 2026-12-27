@@ -50,6 +50,7 @@ jobs:
           subject-path: |
             dist/main.js
             dist/styles.css
+            dist/install.sh
             dist/manifest.json
             dist/sync-server-linux-amd64
             dist/sync-server-linux-arm64

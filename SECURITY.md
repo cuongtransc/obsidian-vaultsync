@@ -123,4 +123,12 @@ carries `SHA256SUMS`:
 sha256sum -c SHA256SUMS --ignore-missing
 ```
 
-Release tags are signed.
+GitHub also signs a provenance statement for the plugin files, the server binaries and, from the
+release after 1.1.7, `install.sh`. It ties each file to the commit and workflow that built it:
+
+```bash
+gh attestation verify main.js --repo cuongtransc/obsidian-vaultsync
+```
+
+The git tags themselves are not signed. They are protected on GitHub: a published tag cannot be
+moved or deleted.

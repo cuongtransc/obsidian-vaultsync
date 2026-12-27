@@ -27,7 +27,7 @@ notes.
   plugin and connecting, in three taps. Tokens are per device and revocable.
 - **Backup by design**: the server keeps revision history you can garbage-collect on your
   own terms, and every device holds ordinary readable files.
-- **Verified builds**: releases are built by CI from the signed tag, carry GitHub
+- **Verified builds**: releases are built by CI from the tagged commit, carry GitHub
   provenance attestations, and reproduce byte-for-byte from the source.
 
 If you have looked at Obsidian Sync, Remotely Save, Self-hosted LiveSync, Syncthing or
